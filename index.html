@@ -356,12 +356,12 @@ function getEventMeta(eventStr) {
     if (q.dist   && e.dist   === q.dist)   score += 2;
     if (q.ag && e.ag) {
       if (q.ag === e.ag) score += 3;
-      // 10&u IM ↔ 9-10 IM crossover
-      else if ((q.ag==="10&u"&&e.ag==="9-10")||(q.ag==="9-10"&&e.ag==="10&u")) score += 1;
+      // 10&u ↔ 9-10 crossover (many meets use these interchangeably)
+      else if ((q.ag==="10&u"&&e.ag==="9-10")||(q.ag==="9-10"&&e.ag==="10&u")) score += 2;
     }
     if (score > bestScore) { bestScore = score; best = EVENT_LOOKUP[key]; }
   }
-  return (best && bestScore >= 8) ? best : { num: 999, name: eventStr };
+  return (best && bestScore >= 7) ? best : { num: 999, name: eventStr };
 }
 
 // ─── DATABASE ─────────────────────────────────────────────────────────────────
@@ -429,7 +429,7 @@ function parseCSV(text) {
 
     // Skip disqualified / did-not-start / no-time entries
     const timeClean = time.trim().toUpperCase();
-    if (["DQ","DNS","NT","SCR","--",""].some(x => timeClean.startsWith(x))) continue;
+    if (!timeClean || ["DQ","DNS","NT","SCR","--"].some(x => timeClean.startsWith(x))) continue;
 
     // Skip relay events — we build those ourselves
     if (/relay/i.test(eventRaw)) continue;
