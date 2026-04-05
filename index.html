@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Swimming Stacks</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --pool-blue: #0a3d62; --pool-mid: #1e88e5; --pool-light: #e3f2fd;
+    --lane-line: #bbdefb; --gold: #f9a825; --accent: #00bcd4;
+    --bg: #f0f7ff; --surface: #ffffff; --text: #0a2540; --muted: #546e7a;
+    --danger: #e53935; --success: #43a047; --radius: 10px;
+    --font-display: 'Barlow Condensed', sans-serif; --font-body: 'Barlow', sans-serif;
+  }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--pool-blue); padding: 18px 32px;
+    display: flex; align-items: center; gap: 14px; position: relative; overflow: hidden;
+  }
+  .header::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px;
+    background: repeating-linear-gradient(90deg, var(--accent) 0px, var(--accent) 40px, transparent 40px, transparent 60px);
+  }
+  .logo-icon { width: 42px; height: 42px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .logo-text { font-family: var(--font-display); font-size: 28px; font-weight: 900; color: white; letter-spacing: 0.04em; text-transform: uppercase; }
+  .logo-sub { font-size: 12px; color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; margin-top: -2px; }
+
+  /* MAIN */
+  .main { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
+
+  /* UPLOAD */
+  .upload-zone {
+    border: 2px dashed var(--pool-mid); border-radius: var(--radius);
+    background: var(--surface); padding: 40px 24px; text-align: center;
+    cursor: pointer; transition: background 0.15s, border-color 0.15s; position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover { background: var(--pool-light); border-color: var(--accent); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { font-size: 36px; margin-bottom: 10px; }
+  .upload-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--pool-blue); }
+  .upload-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  /* CONFIG ROW */
+  .config-row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin: 18px 0; }
+  .field-group { display: flex; flex-direction: column; gap: 5px; }
+  .field-group label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .field-group input, .field-group select {
+    border: 1.5px solid #cfd8dc; border-radius: 7px; padding: 8px 12px;
+    font-size: 15px; font-family: var(--font-body); color: var(--text);
+    background: var(--surface); outline: none; transition: border-color 0.15s; min-width: 100px;
+  }
+  .field-group input:focus, .field-group select:focus { border-color: var(--pool-mid); }
+
+  /* BUTTONS */
+  .btn { font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 10px 24px; border-radius: 7px; border: none; cursor: pointer; transition: opacity 0.15s, transform 0.1s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--pool-mid); color: white; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { opacity: 0.88; }
+  .btn-accent { background: var(--accent); color: var(--pool-blue); }
+  .btn-sm { font-size: 13px; padding: 6px 14px; }
+
+  /* STATUS */
+  .status-bar { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); padding: 10px 16px; background: #eceff1; border-radius: 7px; margin-bottom: 18px; }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .status-dot.idle { background: #b0bec5; }
+  .status-dot.done { background: var(--success); }
+  .status-dot.error { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* PANELS */
+  .panels { display: grid; grid-template-columns: 1fr 1.6fr; gap: 20px; align-items: start; }
+  @media(max-width:700px){ .panels{ grid-template-columns:1fr; } }
+  .panel { background: var(--surface); border-radius: var(--radius); border: 1.5px solid #e0e7ef; overflow: hidden; }
+  .panel-header { background: var(--pool-blue); color: white; padding: 12px 18px; font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .panel-body { padding: 16px 18px; }
+
+  /* RANKINGS */
+  .swimmer-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--pool-light); border: 1px solid var(--lane-line); border-radius: 20px; padding: 2px 9px; font-size: 12px; font-weight: 600; color: var(--pool-blue); margin: 2px 2px 2px 0; }
+  .swimmer-pill .time { color: var(--muted); font-weight: 400; }
+  .swimmer-pill.top { background: #fff8e1; border-color: #ffe082; color: #7a5800; }
+
+  /* LINEUP */
+  .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 18px; }
+  .stat-card { background: var(--pool-light); border-radius: 9px; padding: 12px 14px; text-align: center; }
+  .stat-num { font-family: var(--font-display); font-size: 28px; font-weight: 900; color: var(--pool-blue); }
+  .stat-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+  .lineup-event { border: 1.5px solid #e0e7ef; border-radius: 9px; margin-bottom: 12px; overflow: hidden; }
+  .lineup-event-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #f7faff; border-bottom: 1.5px solid #e0e7ef; cursor: pointer; }
+  .lineup-event-header:hover { background: var(--pool-light); }
+  .event-name { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--pool-blue); }
+  .event-badges { display: flex; gap: 6px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; font-family: var(--font-display); letter-spacing: 0.04em; }
+  .badge-blue { background: var(--pool-light); color: var(--pool-blue); }
+  .badge-green { background: #e8f5e9; color: #1b5e20; }
+  .chevron { font-size: 11px; color: var(--muted); transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+  .lineup-heats { padding: 0 14px 12px; }
+  .heat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin: 10px 0 6px; }
+  .heat-swimmers { display: flex; flex-wrap: wrap; gap: 6px; }
+  .heat-swimmer { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1.5px solid #e0e7ef; border-radius: 8px; padding: 6px 12px; font-size: 13.5px; }
+  .lane-num { width: 22px; height: 22px; border-radius: 50%; background: var(--pool-blue); color: white; font-size: 11px; font-weight: 700; font-family: var(--font-display); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .swimmer-name { font-weight: 600; color: var(--text); }
+  .swimmer-time { font-size: 12px; color: var(--muted); }
+  .heats-body.collapsed { display: none; }
+
+  /* EMPTY */
+  .empty-state { text-align: center; padding: 36px 20px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 8px; }
+  .empty-text { font-size: 15px; }
+  .empty-sub { font-size: 13px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-icon">🏊</div>
+  <div>
+    <div class="logo-text">Swimming Stacks</div>
+    <div class="logo-sub">Meet Lineup Builder</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" multiple accept=".csv" />
+    <div class="upload-icon">📄</div>
+    <div class="upload-title" id="uploadTitle">Drop CSV files here</div>
+    <div class="upload-sub">or click to browse — upload multiple CSVs anytime to update times &amp; ages</div>
+  </div>
+
+  <div class="config-row">
+    <div class="field-group">
+      <label>Your Team</label>
+      <input type="text" id="teamInput" placeholder="e.g. SW" maxlength="6" style="width:100px;" />
+    </div>
+    <div class="field-group">
+      <label>Opponent Team <span style="color:var(--muted);font-weight:400;font-size:11px;">(optional)</span></label>
+      <input type="text" id="opponentInput" placeholder="e.g. CU" maxlength="6" style="width:100px;" />
+    </div>
+    <div class="field-group">
+      <label>Swimmers per heat</label>
+      <input type="number" id="heatSize" value="2" min="1" max="20" style="width:80px;" />
+    </div>
+    <div class="field-group">
+      <label>Max heats per event</label>
+      <input type="number" id="maxHeats" value="4" min="1" max="20" style="width:80px;" />
+    </div>
+    <div class="field-group">
+      <label>Max swims per athlete</label>
+      <input type="number" id="maxSwims" value="4" min="1" max="10" style="width:80px;" />
+    </div>
+    <div class="field-group">
+      <label>&nbsp;</label>
+      <button class="btn btn-primary" onclick="buildLineup()">Build Lineup</button>
+    </div>
+    <div class="field-group">
+      <label>&nbsp;</label>
+      <button class="btn btn-danger" onclick="clearDB()">Reset DB</button>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <div class="status-dot idle" id="statusDot"></div>
+    <span id="statusText">Upload CSV files to get started</span>
+    <span> — <strong id="dbSizeText">0 swimmers</strong> in database</span>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <div class="panel-header">📊 Swimmer Rankings</div>
+      <div class="panel-body" id="rankingsBody">
+        <div class="empty-state">
+          <div class="empty-icon">🏊</div>
+          <div class="empty-text">No data yet</div>
+          <div class="empty-sub">Upload a CSV and enter your team acronym</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">🏁 Generated Lineup <button class="btn btn-accent btn-sm" onclick="window.print()" style="margin-left:auto;">Print</button></div>
+      <div class="panel-body" id="lineupBody">
+        <div class="empty-state">
+          <div class="empty-icon">🥇</div>
+          <div class="empty-text">Lineup will appear here</div>
+          <div class="empty-sub">Enter team acronym and click "Build Lineup"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── EVENT ORDER from Book1.csv ───────────────────────────────────────────────
+// Ordered exactly as the meet program lists them (event # → description).
+// Events marked as "relay" contain "Relay" in the name.
+const EVENT_ORDER = [
+  // First half
+  { num: 1,  name: "Girls 9-10 50 Free" },
+  { num: 2,  name: "Boys 9-10 50 Free" },
+  { num: 3,  name: "Girls 11-12 50 Free" },
+  { num: 4,  name: "Boys 11-12 50 Free" },
+  { num: 5,  name: "Girls 13-14 50 Free" },
+  { num: 6,  name: "Boys 13-14 50 Free" },
+  { num: 7,  name: "Girls 15&O 50 Free" },
+  { num: 8,  name: "Boys 15&O 50 Free" },
+  { num: 9,  name: "Girls 8&U 100 Medley Relay" },
+  { num: 10, name: "Boys 8&U 100 Medley Relay" },
+  { num: 11, name: "Girls 9-10 100 Medley Relay" },
+  { num: 12, name: "Boys 9-10 100 Medley Relay" },
+  { num: 13, name: "Girls 11-12 100 Medley Relay" },
+  { num: 14, name: "Boys 11-12 100 Medley Relay" },
+  { num: 15, name: "Girls 13-14 200 Medley Relay" },
+  { num: 16, name: "Boys 13-14 200 Medley Relay" },
+  { num: 17, name: "Girls 15&O 200 Medley Relay" },
+  { num: 18, name: "Boys 15&O 200 Medley Relay" },
+  { num: 19, name: "Girls 10&U 100 IM" },
+  { num: 20, name: "Boys 10&U 100 IM" },
+  { num: 21, name: "Girls 11-12 100 IM" },
+  { num: 22, name: "Boys 11-12 100 IM" },
+  { num: 23, name: "Girls 13-14 100 IM" },
+  { num: 24, name: "Boys 13-14 100 IM" },
+  { num: 25, name: "Girls 15&O 100 IM" },
+  { num: 26, name: "Boys 15&O 100 IM" },
+  { num: 27, name: "Girls 8&U 25 Free" },
+  { num: 28, name: "Boys 8&U 25 Free" },
+  { num: 29, name: "Girls 9-10 25 Free" },
+  { num: 30, name: "Boys 9-10 25 Free" },
+  { num: 31, name: "Girls 11-12 100 Free" },
+  { num: 32, name: "Boys 11-12 100 Free" },
+  { num: 33, name: "Girls 13-14 100 Free" },
+  { num: 34, name: "Boys 13-14 100 Free" },
+  { num: 35, name: "Girls 15&O 100 Free" },
+  { num: 36, name: "Boys 15&O 100 Free" },
+  // Second half
+  { num: 37, name: "Girls 8&U 25 Back" },
+  { num: 38, name: "Boys 8&U 25 Back" },
+  { num: 39, name: "Girls 9-10 50 Back" },
+  { num: 40, name: "Boys 9-10 50 Back" },
+  { num: 41, name: "Girls 11-12 50 Back" },
+  { num: 42, name: "Boys 11-12 50 Back" },
+  { num: 43, name: "Girls 13-14 50 Back" },
+  { num: 44, name: "Boys 13-14 50 Back" },
+  { num: 45, name: "Girls 15&O 50 Back" },
+  { num: 46, name: "Boys 15&O 50 Back" },
+  { num: 47, name: "Girls 8&U 100 Free Relay" },
+  { num: 48, name: "Boys 8&U 100 Free Relay" },
+  { num: 51, name: "Girls 8&U 25 Breast" },
+  { num: 52, name: "Boys 8&U 25 Breast" },
+  { num: 53, name: "Girls 9-10 50 Breast" },
+  { num: 54, name: "Boys 9-10 50 Breast" },
+  { num: 55, name: "Girls 11-12 50 Breast" },
+  { num: 56, name: "Boys 11-12 50 Breast" },
+  { num: 57, name: "Girls 13-14 50 Breast" },
+  { num: 58, name: "Boys 13-14 50 Breast" },
+  { num: 59, name: "Girls 15&O 50 Breast" },
+  { num: 60, name: "Boys 15&O 50 Breast" },
+  { num: 61, name: "Girls 8&U 25 Fly" },
+  { num: 62, name: "Boys 8&U 25 Fly" },
+  { num: 63, name: "Girls 9-10 25 Fly" },
+  { num: 64, name: "Boys 9-10 25 Fly" },
+  { num: 65, name: "Girls 11-12 50 Fly" },
+  { num: 66, name: "Boys 11-12 50 Fly" },
+  { num: 67, name: "Girls 13-14 50 Fly" },
+  { num: 68, name: "Boys 13-14 50 Fly" },
+  { num: 69, name: "Girls 15&O 50 Fly" },
+  { num: 70, name: "Boys 15&O 50 Fly" },
+  { num: 71, name: "Girls 9-10 200 Free Relay" },
+  { num: 72, name: "Boys 9-10 200 Free Relay" },
+  { num: 73, name: "Girls 11-12 200 Free Relay" },
+  { num: 74, name: "Boys 11-12 200 Free Relay" },
+  { num: 75, name: "Girls 13-14 200 Free Relay" },
+  { num: 76, name: "Boys 13-14 200 Free Relay" },
+  { num: 77, name: "Girls 15&O 200 Free Relay" },
+  { num: 78, name: "Boys 15&O 200 Free Relay" },
+];
+
+// Build lookup: normalized event name → { num, name }
+const EVENT_LOOKUP = {};
+EVENT_ORDER.forEach(e => {
+  EVENT_LOOKUP[normalizeEventName(e.name)] = e;
+});
+
+function normalizeEventName(s) {
+  return s.trim().toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/&\s*u/gi, '&u')   // normalize &U / & U / &u
+    .replace(/&\s*o/gi, '&o')   // normalize &O / & O / &o
+    .replace(/\s*&\s*/g, '&')   // remove spaces around &
+    .replace(/10&u/g, '10&u')
+    .replace(/8&u/g, '8&u')
+    .replace(/15&o/g, '15&o');
+}
+
+// Also rebuild EVENT_LOOKUP with normalized keys after function is defined
+// (called once below after EVENT_ORDER is set)
+
+// Extract structured info from an event string for matching
+function parseEventTokens(evStr) {
+  const s = evStr.toLowerCase()
+    .replace(/freestyle/gi, "free").replace(/breaststroke/gi, "breast")
+    .replace(/butterfly/gi, "fly").replace(/backstroke/gi, "back")
+    .replace(/women/gi, "girls").replace(/\bmen\b/gi, "boys")
+    .replace(/(\d+)\s*&\s*over/gi, "$1&o").replace(/(\d+)\s*&\s*under/gi, "$1&u")
+    .replace(/\s+/g, " ").trim();
+
+  const gender = s.startsWith("girls") ? "girls" : s.startsWith("boys") ? "boys" : "mixed";
+  const distMatch = s.match(/\b(\d{2,4})\b/g) || [];
+  const dist = distMatch.find(d => ["25","50","100","200"].includes(d)) || "";
+  const stroke = s.includes("medley relay") ? "medley relay"
+               : s.includes("free relay") ? "free relay"
+               : s.includes("relay") ? "relay"
+               : (s.includes(" im") || s.includes("individual medley")) ? "im"
+               : s.includes("fly") ? "fly"
+               : s.includes("back") ? "back"
+               : s.includes("breast") ? "breast"
+               : s.includes("free") ? "free" : "";
+  let ag = "";
+  if      (s.match(/8\s*&\s*u|8\s*&\s*under|8&u/))   ag = "8&u";
+  else if (s.match(/10\s*&\s*u|10\s*&\s*under|10&u/)) ag = "10&u";
+  else if (s.match(/9[-\s]10/))  ag = "9-10";
+  else if (s.match(/11[-\s]12/)) ag = "11-12";
+  else if (s.match(/13[-\s]14/)) ag = "13-14";
+  else if (s.match(/15\s*&\s*o|15\s*&\s*over|15&o/)) ag = "15&o";
+  return { gender, dist, stroke, ag, raw: s };
+}
+
+let _parsedLookupCache = null;
+function getParsedLookup() {
+  if (_parsedLookupCache) return _parsedLookupCache;
+  _parsedLookupCache = {};
+  for (const key in EVENT_LOOKUP) _parsedLookupCache[key] = parseEventTokens(key);
+  return _parsedLookupCache;
+}
+
+function getEventMeta(eventStr) {
+  const norm = normalizeEventName(eventStr);
+  if (EVENT_LOOKUP[norm]) return EVENT_LOOKUP[norm];
+
+  const q = parseEventTokens(eventStr);
+  const lookup = getParsedLookup();
+  let best = null, bestScore = -1;
+
+  for (const key in lookup) {
+    const e = lookup[key];
+    let score = 0;
+    if (q.gender && e.gender === q.gender) score += 3;
+    if (q.stroke && e.stroke === q.stroke) score += 3;
+    if (q.dist   && e.dist   === q.dist)   score += 2;
+    if (q.ag && e.ag) {
+      if (q.ag === e.ag) score += 3;
+      // 10&u IM ↔ 9-10 IM crossover
+      else if ((q.ag==="10&u"&&e.ag==="9-10")||(q.ag==="9-10"&&e.ag==="10&u")) score += 1;
+    }
+    if (score > bestScore) { bestScore = score; best = EVENT_LOOKUP[key]; }
+  }
+  return (best && bestScore >= 8) ? best : { num: 999, name: eventStr };
+}
+
+// ─── DATABASE ─────────────────────────────────────────────────────────────────
+let DB = loadDB();
+
+function saveDB() { localStorage.setItem("swimDB_v3", JSON.stringify(DB)); }
+function loadDB() { return JSON.parse(localStorage.getItem("swimDB_v3") || "{}"); }
+function clearDB() { localStorage.removeItem("swimDB_v3"); DB = {}; updateStatus(); renderRankings(); document.getElementById("lineupBody").innerHTML = emptyState("🥇", "Lineup will appear here", 'Enter team acronym and click "Build Lineup"'); }
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function timeToSec(t) {
+  t = String(t).trim();
+  if (t.includes(":")) {
+    const [m, s] = t.split(":");
+    return parseFloat(m) * 60 + parseFloat(s);
+  }
+  return parseFloat(t);
+}
+
+// "Last First" → "First Last"
+function formatName(name) {
+  if (!name) return name;
+  const parts = name.trim().split(/\s+/);
+  if (parts.length < 2) return name;
+  // Last name is first token, rest is first name
+  const last = parts[0].replace(/,\s*$/, '');
+  const first = parts.slice(1).join(' ');
+  return `${first} ${last}`;
+}
+
+function emptyState(icon, text, sub) {
+  return `<div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-text">${text}</div><div class="empty-sub">${sub}</div></div>`;
+}
+
+// ─── CSV PARSE ────────────────────────────────────────────────────────────────
+// Map age to standard age group bracket
+function ageGroup(age) {
+  if (age <= 8)  return "8u";
+  if (age <= 10) return "10u";
+  if (age <= 12) return "12";
+  if (age <= 14) return "14";
+  return "15o";
+}
+
+// Resolve a raw CSV event name to the canonical master-list name.
+// This runs at WRITE time so the DB always stores clean canonical keys.
+function resolveToMasterEvent(rawEvent, age) {
+  if (/relay/i.test(rawEvent)) return null; // relays not stored
+
+  const meta = getEventMeta(rawEvent);
+  if (meta.num === 999) return null; // couldn't resolve — don't store garbage
+  return meta.name; // use the exact master-list name
+}
+
+
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).slice(1);
+  let added = 0;
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const parts = line.split(",");
+    if (parts.length < 5) continue;
+    const [name, ageStr, team, eventRaw, time] = parts;
+    if (!time || !name || !team) continue;
+
+    // Skip disqualified / did-not-start / no-time entries
+    const timeClean = time.trim().toUpperCase();
+    if (["DQ","DNS","NT","SCR","--",""].some(x => timeClean.startsWith(x))) continue;
+
+    // Skip relay events — we build those ourselves
+    if (/relay/i.test(eventRaw)) continue;
+
+    const age = parseInt(ageStr);
+    const event = resolveToMasterEvent(eventRaw.trim(), age);
+    if (!event) continue; // skip relays and unresolvable events
+    const timeSec = timeToSec(time);
+    if (isNaN(timeSec) || isNaN(age) || timeSec <= 0) continue;
+
+    if (!DB[name]) {
+      DB[name] = { age, team: team.trim(), events: {} };
+    }
+
+    const swimmer = DB[name];
+    const oldGroup = ageGroup(swimmer.age);
+    const newGroup = ageGroup(age);
+
+    if (age > swimmer.age) {
+      swimmer.age = age;
+      if (newGroup !== oldGroup) swimmer.events = {};
+    }
+
+    swimmer.team = team.trim();
+
+    if (!swimmer.events[event] || swimmer.events[event].timeSec > timeSec) {
+      swimmer.events[event] = { time: time.trim(), timeSec };
+    }
+    added++;
+  }
+  saveDB();
+  return added;
+}
+
+// ─── FILE HANDLING ────────────────────────────────────────────────────────────
+const dropZone = document.getElementById("uploadZone");
+const fileInput = document.getElementById("fileInput");
+
+dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", e => { e.preventDefault(); dropZone.classList.remove("dragover"); handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener("change", () => handleFiles(fileInput.files));
+
+async function handleFiles(files) {
+  let total = 0;
+  const names = [];
+  for (const file of files) {
+    const text = await file.text();
+    total += parseCSV(text);
+    names.push(file.name);
+  }
+  document.getElementById("uploadTitle").textContent = `${names.join(", ")} (+${names.length} file${names.length>1?"s":""})`;
+  setStatus("done", `Merged ${total} entries from ${names.length} file(s) — DB updated`);
+  updateStatus();
+  renderRankings();
+}
+
+// ─── STATUS ───────────────────────────────────────────────────────────────────
+function setStatus(type, text) {
+  document.getElementById("statusDot").className = "status-dot " + type;
+  document.getElementById("statusText").textContent = text;
+  updateStatus();
+}
+
+function updateStatus() {
+  const count = Object.keys(DB).length;
+  document.getElementById("dbSizeText").textContent = `${count} swimmer${count !== 1 ? "s" : ""} in database`;
+}
+
+// ─── RANKINGS ─────────────────────────────────────────────────────────────────
+function renderRankings() {
+  const team = document.getElementById("teamInput").value.trim().toUpperCase();
+  const body = document.getElementById("rankingsBody");
+
+  // Rebuild event → swimmers structure
+  const eventMap = buildEventMap(null); // all teams for rankings
+  const orderedEvents = getOrderedEvents(eventMap);
+
+  if (orderedEvents.length === 0) {
+    body.innerHTML = emptyState("🏊", "No data yet", "Upload a CSV to see rankings");
+    return;
+  }
+
+  let html = "";
+  for (const { meta, swimmers } of orderedEvents) {
+    const evSwimmers = team ? swimmers.filter(s => s.team === team) : swimmers;
+    if (evSwimmers.length === 0) continue;
+    html += `<div style="margin-bottom:14px;">
+      <div style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">
+        #${meta.num} · ${meta.name}
+      </div><div>`;
+    evSwimmers.slice(0, 5).forEach((s, i) => {
+      html += `<span class="swimmer-pill${i === 0 ? ' top' : ''}">${formatName(s.name)} <span class="time">${s.time}</span></span>`;
+    });
+    if (evSwimmers.length > 5) html += `<span style="font-size:12px;color:var(--muted);">+${evSwimmers.length - 5} more</span>`;
+    html += `</div></div>`;
+  }
+
+  body.innerHTML = html || emptyState("🔍", `No swimmers${team ? " for " + team : ""}`, "Check the team acronym");
+}
+
+// ─── BUILD EVENT MAP ──────────────────────────────────────────────────────────
+function buildEventMap(filterTeam) {
+  const map = {};
+  for (const name in DB) {
+    const swimmer = DB[name];
+    if (filterTeam && swimmer.team !== filterTeam) continue;
+    for (const ev in swimmer.events) {
+      if (/relay/i.test(ev)) continue; // relays handled separately in Pass 4
+      if (!map[ev]) map[ev] = [];
+      map[ev].push({ name, team: swimmer.team, ...swimmer.events[ev] });
+    }
+  }
+  for (const ev in map) map[ev].sort((a, b) => a.timeSec - b.timeSec);
+  return map;
+}
+
+function getOrderedEvents(eventMap) {
+  const results = [];
+  for (const ev in eventMap) {
+    const meta = getEventMeta(ev);
+    results.push({ ev, meta, swimmers: eventMap[ev] });
+  }
+  results.sort((a, b) => a.meta.num - b.meta.num);
+  return results;
+}
+
+// ─── POINT SYSTEM ────────────────────────────────────────────────────────────
+// Dual meet: 1st=6, 2nd=3, 3rd=1
+const PLACE_POINTS = [5, 3, 1];
+
+function pointsForRank(rank) { return PLACE_POINTS[rank] || 0; }
+
+// Given a sorted list of swimmer timeSecs and a new swimmer's timeSec,
+// return their projected rank (0-indexed) among the group.
+function projectedRank(timeSec, sortedTimes) {
+  let rank = 0;
+  for (const t of sortedTimes) { if (t < timeSec) rank++; }
+  return rank;
+}
+
+// Expected points if we add this swimmer to an event given current field times
+function expectedPoints(swimmerTimeSec, currentFieldTimes) {
+  return pointsForRank(projectedRank(swimmerTimeSec, currentFieldTimes));
+}
+
+// Assign points to a combined sorted list of swimmers with tie-splitting.
+// Rules:
+//   - Swimmers with real times are ranked by time ascending
+//   - --.-- always ranks below any real time (already sorted via Infinity)
+//   - Exact time ties (including --.-- vs --.--) split the combined point value
+//     of the tied places equally between all tied swimmers
+// Returns the same array with ._rank and ._pts set on each swimmer.
+function assignPoints(combined) {
+  const n = combined.length;
+  let i = 0;
+  while (i < n) {
+    const timeA = combined[i].time === '--.--' ? Infinity : combined[i].timeSec;
+    // Find how many swimmers share this exact effective time
+    let j = i + 1;
+    while (j < n) {
+      const timeB = combined[j].time === '--.--' ? Infinity : combined[j].timeSec;
+      if (timeB !== timeA) break;
+      j++;
+    }
+    // Swimmers i..j-1 are tied — sum up all their place points and split evenly
+    let totalPts = 0;
+    for (let k = i; k < j; k++) totalPts += (PLACE_POINTS[k] || 0);
+    const splitPts = totalPts / (j - i);
+    for (let k = i; k < j; k++) {
+      combined[k]._rank = i;         // all tied swimmers share the same rank
+      combined[k]._pts  = splitPts;
+    }
+    i = j;
+  }
+  return combined;
+}
+
+// ─── STROKE TIME LOOKUP ───────────────────────────────────────────────────────
+// Get a swimmer's best time (sec) for a specific stroke keyword
+function getBestStrokeTime(swimmerName, strokeKeyword, evName) {
+  const sw = DB[swimmerName];
+  if (!sw) return null;
+  let best = null;
+  for (const ev in sw.events) {
+    const n = ev.toLowerCase();
+    if (!n.includes(strokeKeyword)) continue;
+    if (!ageMatchesEvent(sw.age, evName)) continue;
+    if (best === null || sw.events[ev].timeSec < best.timeSec) {
+      best = { timeSec: sw.events[ev].timeSec, time: sw.events[ev].time };
+    }
+  }
+  return best;
+}
+
+// ─── SMART LINEUP BUILDER ────────────────────────────────────────────────────
+// Parses event name to extract gender and age group for cross-event fill-in logic
+function parseEventInfo(evName) {
+  const n = evName.toLowerCase();
+  const gender = n.startsWith("girls") ? "girls" : n.startsWith("boys") ? "boys" : "mixed";
+  const ageMatch = n.match(/(\d+)[-&](?:u|o|\d+)/);
+  const stroke = n.includes("fly") ? "fly" : n.includes("back") ? "back" :
+                 n.includes("breast") ? "breast" : n.includes("free relay") ? "free relay" :
+                 n.includes("medley relay") ? "medley relay" : n.includes("im") ? "im" :
+                 n.includes("free") ? "free" : "other";
+  return { gender, ageMatch, stroke, raw: n };
+}
+
+// Infer swimmer gender from their existing event names in DB
+function inferGender(swimmerName) {
+  const sw = DB[swimmerName];
+  if (!sw) return null;
+  for (const evName in sw.events) {
+    const n = evName.toLowerCase();
+    if (n.startsWith("girls")) return "girls";
+    if (n.startsWith("boys")) return "boys";
+  }
+  return null; // unknown — don't block them
+}
+
+// Returns true if a swimmer's gender matches an event's gender
+function genderMatchesEvent(swimmerName, evName) {
+  const evGender = parseEventInfo(evName).gender;
+  if (evGender === "mixed") return true;
+  const swimGender = inferGender(swimmerName);
+  if (swimGender === null) return true; // can't determine, allow
+  return swimGender === evGender;
+}
+
+// Returns true if a swimmer's age fits an event's age group
+function ageMatchesEvent(swimmerAge, evName) {
+  const n = evName.toLowerCase();
+  if (n.includes("8&u") || n.includes("8 & u")) return swimmerAge <= 8;
+  if (n.includes("10&u") || n.includes("10 & u")) return swimmerAge <= 10;
+  if (n.includes("9-10")) return swimmerAge >= 9 && swimmerAge <= 10;
+  if (n.includes("11-12")) return swimmerAge >= 11 && swimmerAge <= 12;
+  if (n.includes("13-14")) return swimmerAge >= 13 && swimmerAge <= 14;
+  if (n.includes("15&o") || n.includes("15 & o")) return swimmerAge >= 15;
+  return true;
+}
+
+// Find a related stroke swimmer can do (e.g. IM → fly/back/breast/free)
+// Also allow free ↔ any stroke as a last resort fill-in
+function getRelatedStrokes(targetStroke) {
+  if (targetStroke === "fly")    return ["im", "back", "breast", "free"];
+  if (targetStroke === "back")   return ["im", "fly", "breast", "free"];
+  if (targetStroke === "breast") return ["im", "fly", "back", "free"];
+  if (targetStroke === "im")     return ["fly", "back", "breast", "free"];
+  if (targetStroke === "free")   return ["back", "breast", "fly", "im"];
+  return ["free", "back", "breast", "fly", "im"]; // total fallback
+}
+
+function buildLineup() {
+  const team    = document.getElementById("teamInput").value.trim().toUpperCase();
+  const opp     = document.getElementById("opponentInput").value.trim().toUpperCase();
+  const heatSize  = parseInt(document.getElementById("heatSize").value)  || 2;
+  const maxHeats  = parseInt(document.getElementById("maxHeats").value)  || 4;
+  const maxSwims  = parseInt(document.getElementById("maxSwims").value)  || 4;
+  const maxPerEvent = heatSize * maxHeats;
+  const vsMode  = opp.length > 0;
+
+  if (!team) { alert("Please enter your team acronym first."); return; }
+
+  const teamSwimmers = {};
+  for (const name in DB) { if (DB[name].team === team) teamSwimmers[name] = DB[name]; }
+  if (Object.keys(teamSwimmers).length === 0) {
+    document.getElementById("lineupBody").innerHTML = emptyState("🔍", `No swimmers found for ${team}`, "Check the team acronym matches your CSV");
+    setStatus("error", `No data for team "${team}"`); return;
+  }
+
+  // Build opponent field times, excluding anyone who is actually on our team
+  const oppTimes = {};
+  if (vsMode) {
+    const oppMap = buildEventMap(opp);
+    for (const ev in oppMap) {
+      oppTimes[ev] = oppMap[ev]
+        .filter(s => DB[s.name]?.team !== team)
+        .map(s => s.timeSec)
+        .sort((a,b) => a-b);
+    }
+  }
+
+  // When computing a swimmer's projected rank in an event, merge their time
+  // with the opponent's times for that event to get true head-to-head rank.
+  function h2hRank(swimmerTimeSec, ev, currentTeamTimes) {
+    if (swimmerTimeSec === Infinity) return 999;
+    const oppField  = oppTimes[ev] || [];
+    const combined  = [...currentTeamTimes, ...oppField].sort((a,b) => a-b);
+    return projectedRank(swimmerTimeSec, combined);
+  }
+
+  const eventMap     = buildEventMap(team);
+  const orderedEvents = getOrderedEvents(eventMap);
+
+  const eventCandidates = {};
+  for (const { ev, swimmers } of orderedEvents) {
+    if (/relay/i.test(ev)) continue;
+    eventCandidates[ev] = swimmers.filter(s => genderMatchesEvent(s.name, ev));
+  }
+
+  const swimmerCount   = {};
+  const lineupMap      = {};
+  const eventFieldTimes = {};
+
+  for (const name in teamSwimmers) swimmerCount[name] = 0;
+  for (const ev in eventCandidates) eventFieldTimes[ev] = [];
+
+  // ── PASS 1: Score-based optimization with real opponent times ────────────
+  let changed = true, iterations = 0;
+  while (changed && iterations < 30) {
+    changed = false; iterations++;
+    const assignments = [];
+
+    for (const { ev, meta } of orderedEvents) {
+      if (/relay/i.test(ev)) continue;
+      const candidates    = eventCandidates[ev] || [];
+      const currentField  = eventFieldTimes[ev] || [];
+      const currentPicked = lineupMap[ev] ? lineupMap[ev].picked : [];
+
+      for (const s of candidates) {
+        if (currentPicked.some(p => p.name === s.name)) continue;
+        if (swimmerCount[s.name] >= maxSwims) continue;
+        if (currentPicked.length >= maxPerEvent) continue;
+
+        const rank = vsMode
+          ? h2hRank(s.timeSec, ev, currentField)
+          : projectedRank(s.time === '--.--' ? Infinity : s.timeSec, currentField);
+        const pts = pointsForRank(rank);
+        assignments.push({ ev, meta, swimmer: s, pts, rank });
+      }
+    }
+
+    if (assignments.length === 0) break;
+    assignments.sort((a, b) => b.pts - a.pts || a.swimmer.timeSec - b.swimmer.timeSec);
+
+    for (const asgn of assignments) {
+      const { ev, meta, swimmer } = asgn;
+      const currentPicked = lineupMap[ev] ? lineupMap[ev].picked : [];
+      if (currentPicked.some(p => p.name === swimmer.name)) continue;
+      if (swimmerCount[swimmer.name] >= maxSwims) continue;
+      if (currentPicked.length >= maxPerEvent) continue;
+
+      if (!lineupMap[ev]) lineupMap[ev] = { meta, picked: [], isRelay: false };
+      lineupMap[ev].picked.push(swimmer);
+      eventFieldTimes[ev] = [...lineupMap[ev].picked.map(p => p.timeSec)].sort((a,b) => a-b);
+      swimmerCount[swimmer.name]++;
+      changed = true;
+      break;
+    }
+  }
+
+  // ── PASS 2: Fill empty events via cross-stroke ───────────────────────────
+  for (const evDef of EVENT_ORDER) {
+    const ev = evDef.name;
+    if (lineupMap[ev]) continue;
+    if (/relay/i.test(ev)) continue;
+
+    const evInfo = parseEventInfo(ev);
+    const relatedStrokes = [evInfo.stroke, ...getRelatedStrokes(evInfo.stroke)];
+    const candidates = [];
+
+    for (const name in teamSwimmers) {
+      const sw = teamSwimmers[name];
+      if (!ageMatchesEvent(sw.age, ev)) continue;
+      if (!genderMatchesEvent(name, ev)) continue;
+      if (swimmerCount[name] >= maxSwims) continue;
+
+      let bestTimeSec = Infinity;
+      for (const theirEv in sw.events) {
+        const tInfo = parseEventInfo(theirEv);
+        if (!ageMatchesEvent(sw.age, theirEv)) continue;
+        if (relatedStrokes.includes(tInfo.stroke)) {
+          if (sw.events[theirEv].timeSec < bestTimeSec) bestTimeSec = sw.events[theirEv].timeSec;
+        }
+      }
+      if (bestTimeSec < Infinity) candidates.push({ name, timeSec: Infinity, time: "--.--", team });
+    }
+
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => a.timeSec - b.timeSec);
+      const picked = [candidates[0]];
+      swimmerCount[candidates[0].name] = (swimmerCount[candidates[0].name] || 0) + 1;
+      lineupMap[ev] = { meta: evDef, picked, isRelay: false, filledIn: true };
+    }
+  }
+
+  // ── PASS 3: Every swimmer swims at least 2 events ────────────────────────
+  for (const name in teamSwimmers) {
+    if (swimmerCount[name] >= 2) continue;
+    const sw = teamSwimmers[name];
+    const theirEvents = Object.entries(sw.events).sort((a, b) => a[1].timeSec - b[1].timeSec);
+    for (const [evName, evData] of theirEvents) {
+      if (swimmerCount[name] >= 2) break;
+      if (!genderMatchesEvent(name, evName)) continue;
+      const meta = getEventMeta(evName);
+      if (!lineupMap[evName]) lineupMap[evName] = { meta, picked: [], isRelay: false };
+      const alreadyIn  = lineupMap[evName].picked.some(p => p.name === name);
+      const atCapacity = lineupMap[evName].picked.length >= maxPerEvent;
+      if (!alreadyIn && !atCapacity) {
+        lineupMap[evName].picked.push({ name, time: evData.time, timeSec: evData.timeSec, team });
+        swimmerCount[name]++;
+      }
+    }
+  }
+
+  // ── PASS 4: Relay assignment — build up to 2 teams per relay ────────────
+  function buildMedleyTeam(eligible, usedNames, teamSwimmers) {
+    const legs = ["back", "breast", "fly", "free"];
+    const picked = [];
+    for (const leg of legs) {
+      let bestName = null, bestTimeSec = Infinity, bestTime = "--.--";
+      for (const name of eligible) {
+        if (usedNames.has(name)) continue;
+        const sw = teamSwimmers[name];
+        for (const evName in sw.events) {
+          if (!evName.toLowerCase().includes(leg)) continue;
+          if (sw.events[evName].timeSec < bestTimeSec) {
+            bestTimeSec = sw.events[evName].timeSec;
+            bestTime    = sw.events[evName].time;
+            bestName    = name;
+          }
+        }
+      }
+      if (!bestName) {
+        for (const name of eligible) {
+          if (usedNames.has(name)) continue;
+          const sw = teamSwimmers[name];
+          const anyTime = Object.values(sw.events).sort((a,b) => a.timeSec - b.timeSec)[0];
+          if (anyTime && anyTime.timeSec < bestTimeSec) {
+            bestTimeSec = anyTime.timeSec; bestTime = "--.--"; bestName = name;
+          }
+        }
+      }
+      if (bestName) { usedNames.add(bestName); picked.push({ name: bestName, time: bestTime, timeSec: bestTimeSec, leg }); }
+    }
+    return picked;
+  }
+
+  function buildFreeRelayTeam(eligible, usedNames, teamSwimmers) {
+    const candidates = eligible
+      .filter(name => !usedNames.has(name))
+      .map(name => {
+        const sw = teamSwimmers[name];
+        let bestTimeSec = Infinity, bestTime = "--.--";
+        for (const evName in sw.events) {
+          const n = evName.toLowerCase();
+          if (n.includes("free") && !n.includes("relay") && !n.includes("medley")) {
+            if (sw.events[evName].timeSec < bestTimeSec) { bestTimeSec = sw.events[evName].timeSec; bestTime = sw.events[evName].time; }
+          }
+        }
+        if (bestTimeSec === Infinity) {
+          const any = Object.values(sw.events).sort((a,b) => a.timeSec - b.timeSec)[0];
+          if (any) { bestTimeSec = any.timeSec; bestTime = "--.--"; }
+        }
+        return { name, timeSec: bestTimeSec, time: bestTime };
+      })
+      .filter(c => c.timeSec < Infinity)
+      .sort((a,b) => a.timeSec - b.timeSec)
+      .slice(0, 4);
+    candidates.forEach(c => usedNames.add(c.name));
+    return candidates;
+  }
+
+  for (const evDef of EVENT_ORDER) {
+    const ev = evDef.name;
+    if (!/relay/i.test(ev)) continue;
+    if (lineupMap[ev]) continue;
+
+    const isMedley = /medley/i.test(ev);
+    const eligible = Object.keys(teamSwimmers).filter(name => {
+      const sw = teamSwimmers[name];
+      return ageMatchesEvent(sw.age, ev) && genderMatchesEvent(name, ev);
+    });
+
+    const usedNames = new Set();
+    const teams = [];
+
+    if (isMedley) {
+      const teamA = buildMedleyTeam(eligible, usedNames, teamSwimmers);
+      if (teamA.length > 0) teams.push(teamA);
+      const teamB = buildMedleyTeam(eligible, usedNames, teamSwimmers);
+      if (teamB.length > 0) teams.push(teamB);
+    } else {
+      const teamA = buildFreeRelayTeam(eligible, usedNames, teamSwimmers);
+      if (teamA.length > 0) teams.push(teamA);
+      const teamB = buildFreeRelayTeam(eligible, usedNames, teamSwimmers);
+      if (teamB.length > 0) teams.push(teamB);
+    }
+
+    if (teams.length > 0) lineupMap[ev] = { meta: evDef, teams, isRelay: true, isMedley };
+  }
+
+  // ── Compute final points (vs opponent if available) ───────────────────────
+  let totalPts = 0, oppTotalPts = 0;
+  const eventScores = {};
+  const oppEventMapFull = vsMode ? buildEventMap(opp) : {};
+
+  // Helper: estimate relay total time (sum of leg times; Infinity if any missing)
+  function relayTotalSec(team) {
+    if (team.every(s => s.time && s.time !== "--.--")) {
+      return team.reduce((sum, s) => sum + s.timeSec, 0);
+    }
+    return Infinity;
+  }
+
+  for (const ev in lineupMap) {
+    if (lineupMap[ev].isRelay) {
+      // Relay scoring: Team A = 1st (5pts), Team B = 2nd (3pts) — simple positional
+      const { teams: relayTeams } = lineupMap[ev];
+      let relayPts = 0;
+      relayTeams.forEach((t, i) => {
+        const pts = PLACE_POINTS[i] || 0;
+        t.forEach(s => { s._relayPts = 0; }); // pts belong to the team, not individual
+        lineupMap[ev].teams[i]._teamPts = pts;
+        relayPts += pts;
+      });
+      totalPts += relayPts;
+      eventScores[ev] = { ourPts: relayPts, oppPts: 0, isRelay: true };
+      continue;
+    }
+
+    // Sort our swimmers: real times first (ascending), --.-- last
+    const ourSwimmers = [...lineupMap[ev].picked].sort((a,b) =>
+      (a.time==='--.--'?Infinity:a.timeSec) - (b.time==='--.--'?Infinity:b.timeSec));
+
+    if (vsMode) {
+      const ourNames = new Set(ourSwimmers.map(s => s.name));
+
+      // Opponent swimmers: exclude home-team members, cap at maxPerEvent
+      // --.-- is NOT added for the opponent — if they have no entry they simply
+      // don't compete, which is a free win for us in that slot
+      const oppSwimmerList = (oppEventMapFull[ev] || [])
+        .filter(s => DB[s.name]?.team !== team && !ourNames.has(s.name))
+        .slice(0, maxPerEvent)
+        .sort((a,b) => (a.time==='--.--'?Infinity:a.timeSec) - (b.time==='--.--'?Infinity:b.timeSec));
+
+      // Merge and sort. --.-- entries sort to the bottom (Infinity).
+      // Two --.-- entries will tie with each other (both Infinity) → split.
+      const combined = assignPoints([
+        ...ourSwimmers.map(s => ({ ...s, isOurs: true  })),
+        ...oppSwimmerList.map(s => ({ ...s, isOurs: false }))
+      ].sort((a,b) =>
+        (a.time==='--.--'?Infinity:a.timeSec) - (b.time==='--.--'?Infinity:b.timeSec)
+      ));
+
+      let ourEvPts = 0, oppEvPts = 0;
+      combined.forEach(s => {
+        if (s.isOurs) ourEvPts += s._pts; else oppEvPts += s._pts;
+      });
+
+      // Write _rank and _pts back onto lineupMap so render can show medals
+      lineupMap[ev].picked.forEach(p => {
+        const match = combined.find(c => c.name === p.name && c.isOurs);
+        if (match) { p._rank = match._rank; p._pts = match._pts; }
+      });
+
+      eventScores[ev] = { ourPts: ourEvPts, oppPts: oppEvPts };
+      totalPts += ourEvPts; oppTotalPts += oppEvPts;
+
+    } else {
+      // No opponent — just rank our swimmers among themselves with tie-splitting
+      const ranked = assignPoints([...ourSwimmers]);
+      ranked.forEach(s => { totalPts += s._pts; });
+      lineupMap[ev].picked.forEach(p => {
+        const match = ranked.find(s => s.name === p.name);
+        if (match) { p._rank = match._rank; p._pts = match._pts; }
+      });
+    }
+  }
+
+  const lineupEvents = Object.entries(lineupMap)
+    .map(([ev, data]) => ({ ev, ...data }))
+    .sort((a, b) => a.meta.num - b.meta.num);
+
+  const totalAssigned  = lineupEvents.reduce((s, e) => e.isRelay ? s + e.teams.reduce((a,t)=>a+t.length,0) : s + e.picked.length, 0);
+  const fullHeats      = lineupEvents.filter(e => !e.isRelay && e.picked.length >= heatSize).length;
+  const filledInCount  = lineupEvents.filter(e => e.filledIn).length;
+
+  renderLineup(lineupEvents, team, opp, totalAssigned, fullHeats, filledInCount, heatSize, totalPts, oppTotalPts, vsMode, eventScores);
+  const scoreStr = vsMode ? ` · ${team} ~${Math.round(totalPts*10)/10}pts vs ${opp} ~${Math.round(oppTotalPts*10)/10}pts` : ` · ~${Math.round(totalPts*10)/10}pts estimated`;
+  setStatus("done", `Lineup built · ${lineupEvents.length} events${scoreStr}`);
+}
+
+function renderLineup(lineupEvents, team, opp, totalAssigned, fullHeats, filledInCount, heatSize, totalPts, oppTotalPts, vsMode, eventScores) {
+  const body = document.getElementById("lineupBody");
+  const MEDAL_COLORS = ["#f9a825","#78909c","#8d6e63"];
+  const MEDAL_LABELS = ["1st · 5pts","2nd · 3pts","3rd · 1pt"];
+  const LEG_LABELS   = ["Back","Breast","Fly","Free"];
+
+  let html = "";
+
+  // ── Head-to-head scoreboard ──────────────────────────────────────────────
+  if (vsMode) {
+    const winning = totalPts > oppTotalPts ? team : oppTotalPts > totalPts ? opp : "TIE";
+    const winColor = totalPts >= oppTotalPts ? "var(--success)" : "var(--danger)";
+    const oppColor = oppTotalPts > totalPts  ? "var(--success)" : "var(--danger)";
+    html += `<div style="background:var(--pool-blue);border-radius:10px;padding:18px 22px;margin-bottom:16px;color:white;">
+      <div style="font-family:var(--font-display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Head-to-Head Projection</div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="flex:1;text-align:center;">
+          <div style="font-family:var(--font-display);font-size:40px;font-weight:900;color:${winColor};">${Math.round(totalPts*10)/10}</div>
+          <div style="font-size:13px;font-weight:700;letter-spacing:.06em;">${team}</div>
+        </div>
+        <div style="font-family:var(--font-display);font-size:24px;font-weight:900;color:var(--lane-line);">vs</div>
+        <div style="flex:1;text-align:center;">
+          <div style="font-family:var(--font-display);font-size:40px;font-weight:900;color:${oppColor};">${Math.round(oppTotalPts*10)/10}</div>
+          <div style="font-size:13px;font-weight:700;letter-spacing:.06em;">${opp}</div>
+        </div>
+      </div>
+      ${winning !== "TIE" ? `<div style="text-align:center;margin-top:10px;font-family:var(--font-display);font-size:14px;color:var(--gold);font-weight:700;">🏆 ${winning} projected to win</div>` : `<div style="text-align:center;margin-top:10px;font-family:var(--font-display);font-size:14px;color:var(--gold);">⚖️ Projected tie</div>`}
+    </div>`;
+  } else {
+    html += `<div class="stats-grid">
+      <div class="stat-card"><div class="stat-num">${lineupEvents.length}</div><div class="stat-label">Events</div></div>
+      <div class="stat-card"><div class="stat-num">${totalAssigned}</div><div class="stat-label">Assignments</div></div>
+      <div class="stat-card"><div class="stat-num">~${Math.round(totalPts*10)/10}</div><div class="stat-label">Est. Points</div></div>
+    </div>`;
+  }
+
+  if (filledInCount > 0) {
+    html += `<div style="background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:8px 14px;margin-bottom:12px;font-size:13px;color:#7a5800;">
+      ⚠️ <strong>${filledInCount} event(s)</strong> had no entries — swimmers were auto-assigned based on related strokes. Time shown as --.-- where no direct time exists.
+    </div>`;
+  }
+
+  for (const { ev, meta, picked, teams: relayTeams, isRelay, isMedley, filledIn } of lineupEvents) {
+    const scores = eventScores ? eventScores[ev] : null;
+    let eventPts = 0;
+
+    const rankedPicked = isRelay ? [] 
+      : [...picked].sort((a,b) => (a.time==='--.--'?Infinity:a.timeSec) - (b.time==='--.--'?Infinity:b.timeSec));
+    if (!isRelay) {
+      rankedPicked.forEach(s => { eventPts += (s._pts || 0); });
+    }
+
+    // Split into heats — real times first, --.-- last
+    const heats = [];
+    if (!isRelay) {
+      const real = picked.filter(s => s.time !== "--.--");
+      const noTime = picked.filter(s => s.time === "--.--");
+      const ordered = [...real, ...noTime];
+      for (let i = 0; i < ordered.length; i += heatSize) {
+        heats.push({ num: Math.floor(i/heatSize)+1, swimmers: ordered.slice(i, i+heatSize) });
+      }
+    }
+
+    // Event header pts label
+    let ptsLabel = "";
+    if (isRelay && scores) {
+      const relayEvPts = scores.ourPts;
+      if (relayEvPts > 0) ptsLabel = `<span style="color:var(--gold);font-weight:700;font-family:var(--font-display);">+${relayEvPts}pts</span>`;
+    } else if (!isRelay) {
+      if (vsMode && scores) {
+        const weWin = scores.ourPts > scores.oppPts;
+        const color = weWin ? "var(--success)" : scores.ourPts === scores.oppPts ? "var(--gold)" : "var(--danger)";
+        ptsLabel = `<span style="color:${color};font-weight:700;font-family:var(--font-display);">${team} +${scores.ourPts} / ${opp} +${scores.oppPts}</span>`;
+      } else if (eventPts > 0) {
+        ptsLabel = `<span style="color:var(--gold);font-weight:700;font-family:var(--font-display);">+${eventPts}pts</span>`;
+      }
+    }
+
+    const swimmerCount = isRelay ? relayTeams.reduce((a,t)=>a+t.length,0) : picked.length;
+
+    html += `<div class="lineup-event">
+      <div class="lineup-event-header" onclick="toggleHeats(this)">
+        <div><div class="event-name">#${meta.num} · ${meta.name}${filledIn ? ' <span style="color:#b8860b;font-size:12px;">★ auto-filled</span>' : ""}</div></div>
+        <div class="event-badges">
+          ${ptsLabel}
+          <span class="badge badge-blue">${swimmerCount} 🏊</span>
+          <span class="badge badge-green">${isMedley ? "Medley Relay" : isRelay ? "Free Relay" : "Individual"}</span>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="lineup-heats heats-body">`;
+
+    if (isRelay) {
+      const laneColor = isMedley ? "var(--accent)" : "var(--pool-blue)";
+      const teamLabels = ["Team A", "Team B"];
+      const teamPtsColors = ["#f9a825","#78909c"];
+      const teamPtsLabels = ["1st · 5pts", "2nd · 3pts"];
+
+      relayTeams.forEach((teamMembers, ti) => {
+        const allHaveTimes = teamMembers.every(s => s.time && s.time !== "--.--");
+        let relayTotalLabel = "";
+        if (allHaveTimes) {
+          const totalSec = teamMembers.reduce((sum, s) => sum + s.timeSec, 0);
+          const mins = Math.floor(totalSec / 60);
+          const secs = (totalSec % 60).toFixed(2).padStart(5, "0");
+          relayTotalLabel = `<span style="color:var(--accent);font-family:var(--font-display);font-weight:700;font-size:12px;margin-left:6px;">${mins > 0 ? mins + ":" : ""}${secs}</span>`;
+        }
+        const teamPts = teamMembers._teamPts !== undefined ? teamMembers._teamPts : (PLACE_POINTS[ti] || 0);
+        const ptsColor = teamPtsColors[ti] || "var(--muted)";
+        const ptsStr = teamPts > 0 ? `<span style="font-size:11px;font-weight:700;color:${ptsColor};font-family:var(--font-display);margin-left:8px;">${teamPtsLabels[ti] || teamPts+"pts"}</span>` : "";
+
+        html += `<div style="margin:10px 0 4px;">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+            <div class="lane-num" style="background:${laneColor};flex-shrink:0;">${ti+1}</div>
+            <span style="font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--pool-blue);text-transform:uppercase;letter-spacing:.06em;">${teamLabels[ti]}</span>
+            ${ptsStr}
+            ${relayTotalLabel}
+            <span style="font-size:11px;color:var(--muted);margin-left:4px;">${isMedley ? "Back→Breast→Fly→Free" : "Free Relay"}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;padding-left:34px;">`;
+
+        teamMembers.forEach((s, i) => {
+          const legTag = isMedley
+            ? `<span style="display:inline-block;font-size:10px;color:${laneColor};font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-right:6px;font-family:var(--font-display);min-width:38px;">${LEG_LABELS[i]}</span>`
+            : `<span style="display:inline-block;font-size:10px;color:var(--muted);font-weight:600;margin-right:6px;font-family:var(--font-display);">${i+1}.</span>`;
+          html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:var(--bg);border-radius:6px;border:1px solid #e0e7ef;">
+            <span style="font-size:13.5px;font-weight:600;color:var(--text);">${legTag}${formatName(s.name)}</span>
+            <span style="font-size:12px;color:var(--muted);font-family:var(--font-display);font-weight:600;">${s.time}</span>
+          </div>`;
+        });
+
+        html += `</div></div>`;
+      });
+    } else {
+      heats.forEach((heat) => {
+        html += `<div class="heat-label">Heat ${heat.num}</div><div class="heat-swimmers">`;
+        heat.swimmers.forEach((s, i) => {
+          const rank = s._rank !== undefined ? s._rank : 99;
+          const pts  = s._pts  !== undefined ? s._pts  : 0;
+          const isTie = pts > 0 && pts !== Math.floor(pts); // fractional = split tie
+          const medal = (rank < 3 && s.time !== "--.--") ? `style="border-color:${MEDAL_COLORS[Math.min(rank,2)]};background:${MEDAL_COLORS[Math.min(rank,2)]}18;"` : "";
+          let ptsTag = "";
+          if (pts > 0 && s.time !== "--.--") {
+            const label = isTie ? `T${rank+1} · ${pts}pts` : MEDAL_LABELS[rank];
+            ptsTag = `<span style="font-size:10px;font-weight:700;color:${MEDAL_COLORS[Math.min(rank,2)]};font-family:var(--font-display);">${label}</span>`;
+          } else if (pts > 0) {
+            // --.-- that still got split points (both sides had --.-- → tie)
+            ptsTag = `<span style="font-size:10px;font-weight:700;color:var(--muted);font-family:var(--font-display);">tie · ${pts}pts</span>`;
+          }
+          html += `<div class="heat-swimmer" ${medal}>
+            <div class="lane-num">${i+1}</div>
+            <div>
+              <div class="swimmer-name">${formatName(s.name)} ${ptsTag}</div>
+              <div class="swimmer-time">${s.time}</div>
+            </div>
+          </div>`;
+        });
+        html += `</div>`;
+      });
+    }
+
+    html += `</div></div>`;
+  }
+  body.innerHTML = html;
+}
+
+function toggleHeats(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector(".chevron");
+  body.classList.toggle("collapsed");
+  chevron.classList.toggle("open");
+}
+
+// ─── LIVE RANKINGS UPDATE ─────────────────────────────────────────────────────
+document.getElementById("teamInput").addEventListener("input", () => renderRankings());
+
+// ─── MIGRATE DB: canonicalize any dirty event keys from old uploads ───────────
+function migrateDB() {
+  let changed = false;
+  for (const name in DB) {
+    const sw = DB[name];
+    const cleanEvents = {};
+    for (const evRaw in sw.events) {
+      if (/relay/i.test(evRaw)) { changed = true; continue; } // drop relay entries
+      const meta = getEventMeta(evRaw);
+      const canonical = (meta.num !== 999) ? meta.name : null;
+      if (!canonical) { changed = true; continue; } // drop unresolvable
+      // Merge: keep fastest if canonical key already exists
+      if (!cleanEvents[canonical] || cleanEvents[canonical].timeSec > sw.events[evRaw].timeSec) {
+        cleanEvents[canonical] = sw.events[evRaw];
+        if (canonical !== evRaw) changed = true;
+      }
+    }
+    sw.events = cleanEvents;
+  }
+  if (changed) saveDB();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+migrateDB(); // clean up any dirty keys from previous sessions
+updateStatus();
+renderRankings();
+</script>
+
+</body>
+</html>
