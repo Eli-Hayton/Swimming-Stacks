@@ -11,7 +11,7 @@ Swimming Stacks helps coaches plan a meet lineup from swimmers’ best times. It
 3. Enter **DEMO** as the team acronym and select **Build Lineup**.
 4. Set the maximum swims per swimmer to 2 and build again. Compare the assignments with the default limit of 4.
 
-> **Scoring note** — With this five-swimmer sample, the app can award points to a second relay with only one swimmer. Check that each relay has four swimmers before relying on the score estimate.
+**Expected result** — The sample produces six events, including one four-swimmer team in each relay. The estimated total is 46 points with the default limit and 44 with a two-swim limit. Incomplete teams earn no points.
 
 ## Prepare your own data
 
