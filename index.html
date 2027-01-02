@@ -909,14 +909,14 @@ function buildLineup() {
 
     if (isMedley) {
       const teamA = buildMedleyTeam(eligible, usedNames, teamSwimmers);
-      if (teamA.length > 0) teams.push(teamA);
+      if (teamA.length === 4) teams.push(teamA);
       const teamB = buildMedleyTeam(eligible, usedNames, teamSwimmers);
-      if (teamB.length > 0) teams.push(teamB);
+      if (teamB.length === 4) teams.push(teamB);
     } else {
       const teamA = buildFreeRelayTeam(eligible, usedNames, teamSwimmers);
-      if (teamA.length > 0) teams.push(teamA);
+      if (teamA.length === 4) teams.push(teamA);
       const teamB = buildFreeRelayTeam(eligible, usedNames, teamSwimmers);
-      if (teamB.length > 0) teams.push(teamB);
+      if (teamB.length === 4) teams.push(teamB);
     }
 
     if (teams.length > 0) lineupMap[ev] = { meta: evDef, teams, isRelay: true, isMedley };
